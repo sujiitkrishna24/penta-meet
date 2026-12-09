@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | V-CONNECT{% endblock %}
+{% block content %}
+<main class="app-page">
+  <section class="dashboard-heading"><div><div class="eyebrow">YOUR WORKSPACE</div><h1>Welcome, {{ session.get('name') }}</h1><p class="muted">Manage your meetings, join a room or invite your team.</p></div><div class="dashboard-actions"><button class="btn" type="button" onclick="openJoin()">Join with code</button><button class="btn pri" type="button" onclick="openCreate()">＋ New meeting</button></div></section>
+  <section class="stat-strip"><div><span>MEETINGS</span><strong>{{ meetings|length }}</strong></div><div><span>YOUR ACCOUNT</span><strong>Active</strong></div><div><span>PLATFORM</span><strong>V-CONNECT</strong></div></section>
+  <div class="section-heading"><div><div class="eyebrow">MEETING SPACE</div><h2>Your meetings</h2></div></div>
+  <div class="meeting-list">
+  {% for m in meetings %}
+    <article class="meeting-card">
+      <div class="meeting-card-head"><span class="status-pill {{ m.status }}">{{ m.status }}</span><span class="muted">{{ m.room_code }}</span></div>
+      <h3>{{ m.title }}</h3><p class="muted">Hosted by {{ m.host_name }}</p>
+      <div class="meeting-meta"><span>📅 {{ m.scheduled_at.strftime('%d %b %Y') }}</span><span>◷ {{ m.scheduled_at.strftime('%I:%M %p') }}</span><span>⌛ {{ m.duration }} min</span></div>
+      {% if m.description %}<p class="meeting-description">{{ m.description }}</p>{% endif %}
+      <div class="meeting-card-actions"><a class="btn pri" href="{{ url_for('join_meeting',code=m.room_code) }}">Join room</a><button class="btn" type="button" onclick="copyText('{{ m.room_code }}')">Copy code</button><button class="btn whatsapp" type="button" data-title="{{ m.title|e }}" data-code="{{ m.room_code }}" onclick="inviteMeeting(this.dataset.title,this.dataset.code)">WhatsApp invite</button></div>
+    </article>
+  {% else %}
+    <div class="empty-state"><div class="empty-icon">✦</div><h3>No meetings yet</h3><p class="muted">Create your first meeting and invite your team.</p><button class="btn pri" onclick="openCreate()">＋ Create meeting</button></div>
+  {% endfor %}
+  </div>
+</main>
+<div class="vc-modal" id="createModal"><div class="vc-modal-card"><button class="modal-close" onclick="closeModals()">×</button><div class="eyebrow">NEW SESSION</div><h2>Create a meeting</h2><form id="createForm" class="vc-form"><label>Meeting title<input name="title" required maxlength="180" placeholder="Weekly team sync"></label><label>Date and time<input type="datetime-local" name="scheduled_at" required></label><label>Duration<select name="duration"><option value="30">30 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option><option value="120">120 minutes</option></select></label><label>WhatsApp number <span>(optional)</span><input name="whatsapp_number" placeholder="+919876543210"></label><label>Description<textarea name="description" rows="3" placeholder="Meeting agenda"></textarea></label><button class="btn pri wide">Create meeting →</button></form><div id="createResult"></div></div></div>
+<div class="vc-modal" id="joinModal"><div class="vc-modal-card"><button class="modal-close" onclick="closeModals()">×</button><div class="eyebrow">JOIN SESSION</div><h2>Enter meeting code</h2><form id="joinForm" class="vc-form"><label>Meeting code<input id="joinCode" placeholder="VC-ABC123" required></label><button class="btn pri wide">Join meeting →</button></form></div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+function openCreate(){document.getElementById('createModal').classList.add('open')}
+function openJoin(){document.getElementById('joinModal').classList.add('open')}
+function closeModals(){document.querySelectorAll('.vc-modal').forEach(x=>x.classList.remove('open'))}
+async function copyText(text){try{await navigator.clipboard.writeText(text);alert('Meeting code copied.')}catch(e){prompt('Copy meeting code:',text)}}
+function inviteMeeting(title,code){const link=location.origin+'/join/'+encodeURIComponent(code);const message=`You are invited to ${title}.\nMeeting code: ${code}\nJoin: ${link}`;window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener')}
+document.getElementById('createForm').addEventListener('submit',async function(e){e.preventDefault();const data=Object.fromEntries(new FormData(this));const resultBox=document.getElementById('createResult');const button=this.querySelector('button[type=submit],button:not([type])');button.disabled=true;try{const response=await fetch('{{ url_for("create_meeting") }}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const result=await response.json();if(!response.ok)throw new Error(result.error||'Meeting could not be created.');resultBox.innerHTML='';const wrap=document.createElement('div');wrap.className='created-result';const title=document.createElement('strong');title.textContent='Meeting created · '+result.meeting_code;const link=document.createElement('a');link.href=result.join_url;link.textContent='Open meeting room';link.className='btn pri';const invite=document.createElement('button');invite.className='btn whatsapp';invite.textContent='WhatsApp invite';invite.onclick=()=>inviteMeeting(data.title,result.meeting_code);wrap.append(title,link,invite);resultBox.append(wrap);this.reset();}catch(error){alert(error.message)}finally{button.disabled=false}});
+document.getElementById('joinForm').addEventListener('submit',async function(e){e.preventDefault();const code=document.getElementById('joinCode').value.trim().toUpperCase();try{const response=await fetch('{{ url_for("join_by_code") }}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});const result=await response.json();if(!response.ok)throw new Error(result.error||'Meeting not found.');location.href=result.url}catch(error){alert(error.message)}});
+</script>
+{% endblock %}
