@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}V-CONNECT | Meetings, made simple{% endblock %}
+{% block content %}
+<section class="view on" id="home">
+  <div aria-hidden="true" class="fx"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="home-inner">
+    <header class="home-header"><div class="logo"><i></i> V-CONNECT</div><button class="btn" type="button" data-theme-toggle>◐ Theme</button></header>
+    <div class="hero">
+      <div>
+        <div class="eyebrow">VIDEO MEETINGS · TEAM COLLABORATION</div>
+        <h1>Meet together, <span>from anywhere.</span></h1>
+        <p class="muted">Create secure meeting rooms, invite your team, and collaborate with live video, screen sharing and chat — on your phone or computer.</p>
+        <div class="row">
+          {% if session.get('user_id') %}<a class="btn pri" href="{{ url_for('dashboard') }}">＋ Open dashboard</a>{% else %}<a class="btn pri" href="{{ url_for('auth', mode='register') }}">＋ Get started</a><a class="btn cta" href="{{ url_for('auth') }}">Log in</a>{% endif %}
+        </div>
+        <form class="row join-code-form" id="quickJoinForm">
+          <input id="quickCode" name="code" placeholder="Enter meeting code (VC-ABC123)" maxlength="20" required>
+          <button class="btn cta" type="submit">Join meeting</button>
+        </form>
+        <p class="small-muted">You need an account to join a V-CONNECT meeting.</p>
+      </div>
+      <div class="card home-preview">
+        <div class="preview-top"><span class="live"><i class="dot"></i> LIVE MEETING</span><span class="muted">V-CONNECT ROOM</span></div>
+        <div class="preview-screen"><div class="preview-orb">V</div><strong>Team workspace</strong><span>Video · Voice · Chat</span></div>
+        <div class="preview-bottom"><span>● Secure room</span><span>● Real-time collaboration</span></div>
+      </div>
+    </div>
+    <div class="feat">
+      <div><b>🎥 Live video</b><span class="muted">WebRTC audio and video rooms.</span></div>
+      <div><b>🖥️ Screen sharing</b><span class="muted">Present your screen to the team.</span></div>
+      <div><b>💬 Team chat</b><span class="muted">Send messages in real time.</span></div>
+      <div><b>📱 WhatsApp invites</b><span class="muted">Share meeting links in a tap.</span></div>
+    </div>
+    <footer class="home-footer">© {{ now_year }} V-CONNECT · Connect your team</footer>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('quickJoinForm').addEventListener('submit', async function(event){
+  event.preventDefault();
+  const code=document.getElementById('quickCode').value.trim().toUpperCase();
+  {% if session.get('user_id') %}
+    const response=await fetch('{{ url_for("join_by_code") }}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+    const result=await response.json();
+    if(response.ok) location.href=result.url; else alert(result.error||'Unable to find meeting.');
+  {% else %}
+    location.href='{{ url_for("auth") }}?next='+encodeURIComponent('/join/'+code);
+  {% endif %}
+});
+</script>
+{% endblock %}
