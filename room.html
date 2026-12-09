@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ meeting.title }} | V-CONNECT{% endblock %}
+{% block content %}
+<main class="room-page">
+  <header class="room-topbar"><div><a class="room-brand" href="{{ url_for('dashboard') }}">V-CONNECT</a><span class="room-divider">/</span><strong>{{ meeting.title }}</strong><span class="room-code">{{ meeting.room_code }}</span></div><div class="room-live"><i></i> LIVE</div></header>
+  <div class="room-layout">
+    <section class="room-main"><div id="videoGrid" class="video-grid"><div class="video-tile"><video id="localVideo" autoplay muted playsinline></video><span>{{ current_user }} (You)</span></div></div>
+      <div class="room-controls"><button class="room-control" id="muteBtn">🎤<span>Mute</span></button><button class="room-control" id="cameraBtn">📷<span>Stop video</span></button><button class="room-control" id="shareBtn">▣<span>Share screen</span></button><button class="room-control" id="handBtn">✋<span>Raise hand</span></button><button class="room-control" id="reactBtn">☺<span>React</span></button><button class="room-control leave" id="leaveBtn">↗<span>Leave</span></button>{% if session.get('user_id') == meeting.host_id %}<button class="room-control end" id="endBtn">■<span>End for all</span></button>{% endif %}</div>
+    </section>
+    <aside class="room-sidebar"><section class="side-section"><div class="side-title"><h3>Participants</h3><span id="participantCount">1</span></div><div id="peopleList" class="people-list"><div class="person-row"><span class="person-avatar">{{ current_user[:1]|upper }}</span><span>{{ current_user }} <small>You</small></span></div></div></section><section class="side-section chat-section"><div class="side-title"><h3>Meeting chat</h3></div><div id="chatMessages" class="chat-messages"></div><form id="chatForm" class="chat-form"><input id="chatInput" placeholder="Write a message…" maxlength="1000" autocomplete="off"><button aria-label="Send message">➤</button></form></section></aside>
+  </div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>window.VCONNECT_ROOM={{ meeting.id|tojson }};window.VCONNECT_CODE={{ meeting.room_code|tojson }};window.VCONNECT_NAME={{ current_user|tojson }};</script>
+<script src="{{ url_for('static',filename='room.js') }}"></script>
+{% endblock %}

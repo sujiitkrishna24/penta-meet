@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Create account' if mode == 'register' else 'Log in' }} | V-CONNECT{% endblock %}
+{% block content %}
+<main class="auth-wrap"><section class="auth-panel">
+  <div class="auth-symbol">V</div><div class="eyebrow">V-CONNECT ACCOUNT</div>
+  <h1>{{ 'Create your account' if mode == 'register' else 'Welcome back' }}</h1>
+  <p class="muted">{{ 'Set up your account to start meeting with your team.' if mode == 'register' else 'Log in to continue to your meetings.' }}</p>
+  <div class="auth-switch"><a class="{{ 'selected' if mode != 'register' else '' }}" href="{{ url_for('auth',mode='login') }}">Log in</a><a class="{{ 'selected' if mode == 'register' else '' }}" href="{{ url_for('auth',mode='register') }}">Sign up</a></div>
+  <form method="POST" class="vc-form">
+    <input type="hidden" name="action" value="{{ mode }}">
+    <input type="hidden" name="next" value="{{ next_url|e }}">
+    {% if mode == 'register' %}<label>Full name<input name="name" autocomplete="name" required maxlength="120"></label>{% endif %}
+    <label>Username<input name="username" autocomplete="username" required maxlength="60"></label>
+    {% if mode == 'register' %}<label>WhatsApp number <span>(optional)</span><input name="phone" placeholder="+919876543210" inputmode="tel"></label>{% endif %}
+    <label>Password<input type="password" name="password" autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" minlength="8" required></label>
+    <button class="btn pri wide" type="submit">{{ 'Create account' if mode == 'register' else 'Log in' }} →</button>
+  </form>
+  <a class="back-link" href="{{ url_for('home') }}">← Back to home</a>
+</section></main>
+{% endblock %}

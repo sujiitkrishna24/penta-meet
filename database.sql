@@ -1,3 +1,4 @@
+
 CREATE DATABASE IF NOT EXISTS vconnect_db;
 
 USE vconnect_db;
